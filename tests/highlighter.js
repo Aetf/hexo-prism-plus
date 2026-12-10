@@ -10,6 +10,8 @@ const { getOptions } = require('../src/option');
 
 setupSandbox(test);
 
+const block = { page: '_posts/test.md', index: 0 };
+
 test('code is highlighted', async t => {
     const { hexo } = t.context;
     const highlighter = new PrismHighlighter(hexo, getOptions({}));
@@ -20,7 +22,7 @@ test('code is highlighted', async t => {
     }
     `;
 
-    const { rendered, allDeps } = highlighter.highlight(code, []);
+    const { rendered, allDeps } = highlighter.highlight(code, [], block);
 
     const frag = JSDOM.fragment(rendered);
 
@@ -40,7 +42,7 @@ test.skip('toolbar plugin is rendered', async t => {
     }
     `;
 
-    const { rendered, allDeps } = highlighter.highlight(code, ['label=abc']);
+    const { rendered, allDeps } = highlighter.highlight(code, ['label=abc'], block);
 
     const frag = JSDOM.fragment(rendered);
 
@@ -61,7 +63,7 @@ test('line-numbers plugin is rendered', async t => {
     }
     `;
 
-    const { rendered, allDeps } = highlighter.highlight(code, ['lineno=true']);
+    const { rendered, allDeps } = highlighter.highlight(code, ['lineno=true'], block);
 
     const frag = JSDOM.fragment(rendered);
 
@@ -86,7 +88,7 @@ test('command line is rendered', async t => {
     make install
     `;
 
-    const { rendered, allDeps } = highlighter.highlight(code, ['bash', 'output=3-5', 'classes=command-line', 'user=aetf']);
+    const { rendered, allDeps } = highlighter.highlight(code, ['bash', 'output=3-5', 'classes=command-line', 'user=aetf'], block);
 
     const frag = JSDOM.fragment(rendered);
 
@@ -106,7 +108,7 @@ test('non default language is rendered', async t => {
     make install
     `;
 
-    const { rendered, allDeps } = highlighter.highlight(code, ['bash']);
+    const { rendered, allDeps } = highlighter.highlight(code, ['bash'], block);
 
     const frag = JSDOM.fragment(rendered);
 
@@ -127,7 +129,7 @@ test('additional dependencies are loaded', async t => {
     make install
     `;
 
-    const { allDeps } = highlighter.highlight(code, ['bash', 'dependencies=clike,js']);
+    const { allDeps } = highlighter.highlight(code, ['bash', 'dependencies=clike,js'], block);
 
     t.assert(allDeps.indexOf('bash') !== -1);
     t.assert(allDeps.indexOf('javascript') !== -1);

@@ -4,6 +4,8 @@ const pathFn = require('path');
 const fs = require('fs/promises');
 const fsOld = require('fs');
 
+const { nextIndex } = require('./id_gen');
+
 /**
  * Include code tag
  *
@@ -34,7 +36,10 @@ class IncludeCodeTag {
         const src = pathFn.join(hexo.source_dir, codeDir, path);
         const code = await fs.readFile(src, 'utf-8');
 
-        const { rendered, allDeps } = highlighter.highlight(code, args);
+        // the backtick filter started this render's count; tags run one after another, in the
+        // order they appear on the page
+        const index = nextIndex(post._prism_plus_blocks, args, code);
+        const { rendered, allDeps } = highlighter.highlight(code, args, { page: post.source ?? '', index });
 
         const post_deps = new Set([...post._prism_plus_deps, ...allDeps]);
         // make sure to modify inplace, the post object may be shadow copied around

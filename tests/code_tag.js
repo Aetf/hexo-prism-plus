@@ -32,6 +32,7 @@ test('include code tag can find file', async t => {
     const { tag, test_file_content } = t.context;
     const post = {
         _prism_plus_deps: [],
+        _prism_plus_blocks: new Map(),
     }
     const rendered = await tag._tag(post, ['main.cpp', 'cpp', 'lineno=yes']);
 

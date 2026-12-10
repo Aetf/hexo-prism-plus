@@ -1,46 +1,40 @@
 'use strict'
 
-// Taken from: https://github.com/bryc/code/blob/master/jshash/PRNGs.md#addendum-a-seed-generating-functions
+const crypto = require('crypto');
 
-// generate seeds from a string
-function xmur3(str) {
-    for(var i = 0, h = 1779033703 ^ str.length; i < str.length; i++)
-        h = Math.imul(h ^ str.charCodeAt(i), 3432918353),
-        h = h << 13 | h >>> 19;
-    return function() {
-        h = Math.imul(h ^ h >>> 16, 2246822507),
-        h = Math.imul(h ^ h >>> 13, 3266489909);
-        return (h ^= h >>> 16) >>> 0;
-    }
-}
+/**
+ * The id of a code block, eight hex digits of a digest of the page the block is on, its index,
+ * its options and its code.
+ *
+ * `page` is the page's source path relative to the source directory, so the id does not depend
+ * on where the site is checked out. `index` tells apart the blocks of one page that share their
+ * options and code: it is the number of such blocks that come before this one on the page (see
+ * `nextIndex`). The same input gives the same id on every run, whatever order the pages render
+ * in, and two blocks of one page differ in at least one part of the input.
+ *
+ * @param {string} page
+ * @param {number} index
+ * @param {string[]} args
+ * @param {string} code
+ * @returns {string}
+ */
+module.exports.blockId = (page, index, args, code) => crypto.createHash('sha256')
+    .update(JSON.stringify([page, index, args, code]))
+    .digest('hex')
+    .slice(0, 8);
 
-// small fast counter with 4 seeds
-function sfc32(a, b, c, d) {
-    return function() {
-      a |= 0; b |= 0; c |= 0; d |= 0; 
-      var t = (a + b | 0) + d | 0;
-      d = d + 1 | 0;
-      a = b ^ b >>> 9;
-      b = c + (c << 3) | 0;
-      c = c << 21 | c >>> 11;
-      c = c + t | 0;
-      return (t >>> 0) / 4294967296;
-    }
-}
-
-function randGen(seed) {
-    // Create xmur3 state
-    const seeder = xmur3(seed || 'hexo-prism-plus');
-    // Output four 32-bit hashes to provide the seed for sfc32.
-    const rand = sfc32(seeder(), seeder(), seeder(), seeder());
-
-    // Obtain sequential random numbers like so:
-    // rand();
-    // rand();
-    return rand;
-}
-
-module.exports.idGen = (seed) => {
-    const rand = randGen(seed);
-    return () => Buffer.from(Float32Array.of(rand()).buffer).toString('hex');
+/**
+ * The index of the next block with these options and code in one render of a page, counted in
+ * `counts`, which holds one render's blocks and starts empty.
+ *
+ * @param {Map<string, number>} counts
+ * @param {string[]} args
+ * @param {string} code
+ * @returns {number}
+ */
+module.exports.nextIndex = (counts, args, code) => {
+    const key = JSON.stringify([args, code]);
+    const index = counts.get(key) ?? 0;
+    counts.set(key, index + 1);
+    return index;
 }
