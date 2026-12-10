@@ -1,5 +1,7 @@
 'use strict';
 
+const { nextIndex } = require('./id_gen');
+
 // begining white spaces
 // opening ``` or ~~~ with any options
 // code content, lazy match
@@ -18,12 +20,20 @@ class BacktickCodeBlockFilter {
         if (!opts.enable)
             return;
 
+        // The count of the page's blocks starts empty on every render. This filter runs ahead of
+        // the tags in each render (before_post_render), so the includecode tags continue the
+        // count it starts.
+        const counts = post._prism_plus_blocks = new Map();
+        const page = post.source ?? '';
+
         // post may contain prism deps added by other code block/tag, make a set first to avoid duplication
         const post_deps = new Set(post._prism_plus_deps);
         post.content = post.content.replace(rBacktick, (...argv) => {
-            const { start, end, args, code } = argv.pop();
+            const { start, end, args: argsText, code } = argv.pop();
+            const args = argsText.trim().split(' ').filter(v => v);
 
-            const { rendered: html, allDeps } = highlighter.highlight(code, args.trim().split(' ').filter(v => v));
+            const index = nextIndex(counts, args, code);
+            const { rendered: html, allDeps } = highlighter.highlight(code, args, { page, index });
 
             for (const d of allDeps) {
                 post_deps.add(d);

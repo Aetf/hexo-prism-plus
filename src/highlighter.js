@@ -8,14 +8,13 @@ const Module = require('module');
 const { JSDOM } = require('jsdom');
 const _ = require('lodash');
 
-const { idGen } = require('./id_gen');
+const { blockId } = require('./id_gen');
 const { prismUtils, PrismArgs } = require('./prism_utils');
 
 class PrismHighlighter {
     constructor(hexo, opts) {
         this.hexo = hexo;
         this.opts = opts;
-        this.nextId = idGen();
         this.dom = new JSDOM('', { runScripts: 'outside-only' });
         this.runPrism = this.preparePrism();
     }
@@ -58,12 +57,24 @@ class PrismHighlighter {
         };
     }
 
-    highlight = (code, args) => {
-        const { opts, dom, nextId } = this;
+    /**
+     * Render one code block.
+     *
+     * `block` places it: `page` is the source path of the page it is on, relative to the source
+     * directory, and `index` is its index among that page's blocks with the same args and code
+     * (`nextIndex` in `id_gen`). The block's element ids are derived from these and from the
+     * block itself, so they are the same on every run and unique within the page.
+     *
+     * @param {string} code
+     * @param {string[]} args
+     * @param {{ page: string, index: number }} block
+     */
+    highlight = (code, args, block) => {
+        const { opts, dom } = this;
 
         // pre render to jsdom
         const {preClass, preStyle, preDataAttr, lang, dependencies} = this.parseArgs(args);
-        const codeId = nextId();
+        const codeId = blockId(block.page, block.index, args, code);
         const html = [
             `<div id="container-${codeId}">`,
             `<pre class="${preClass}" style="${preStyle}" ${preDataAttr}>`,
