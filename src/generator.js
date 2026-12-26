@@ -29,18 +29,19 @@ class PrismPlusGenerator {
     /**
      * Collect prism language dependencies from every post and page,
      * then combine them with plugins defined in config file,
-     * finally generate a prism bundle
+     * finally generate a prism bundle, the same bytes in whatever order hexo loaded the site's files
      */
     _generate = locals => {
         if (!this.opts.enable) {
             return [];
         }
-        /**
-         * @type {Set<string>}
-         */
-        const loadedLanguages = new Set();
-        locals.posts.forEach(p => (p._prism_plus_deps ?? []).forEach(d => loadedLanguages.add(d)));
-        locals.pages.forEach(p => (p._prism_plus_deps ?? []).forEach(d => loadedLanguages.add(d)));
+        // Hexo lists posts and pages in the order it finished loading their files, which differs
+        // between two builds of one site, so both are read sorted by source file. Each one's list
+        // holds a language behind all that it requires, so the joined list does too.
+        const deps = [locals.posts, locals.pages]
+            .flatMap(docs => docs.sort('source').toArray())
+            .flatMap(doc => doc._prism_plus_deps ?? []);
+        const loadedLanguages = new Set(deps);
 
         return [
             // this is included on every page, and should be evaluated only once (i.e. no data-pjax)
